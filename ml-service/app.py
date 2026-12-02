@@ -14,6 +14,7 @@ if VENV_SITE_PACKAGES.exists() and str(VENV_SITE_PACKAGES) not in sys.path:
 
 import joblib
 import numpy as np
+import pandas as pd
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
@@ -304,6 +305,7 @@ app.add_middleware(
 
 model = None
 features: List[str] = []
+disease_profiles = None
 
 
 class PredictionRequest(BaseModel):
@@ -330,12 +332,22 @@ class SymptomsListResponse(BaseModel):
 
 @app.on_event("startup")
 def load_artifacts() -> None:
-    global model, features
+    global model, features, disease_profiles
     if not MODEL_PATH.exists() or not FEATURES_PATH.exists():
         return
 
     model = joblib.load(MODEL_PATH)
     features = joblib.load(FEATURES_PATH)
+
+    training_data_path = ROOT / "training_data.csv"
+    if training_data_path.exists():
+        try:
+            df = pd.read_csv(training_data_path)
+            num = df.select_dtypes(include='number')
+            target_col = 'prognosis' if 'prognosis' in df.columns else df.columns[-1]
+            disease_profiles = num.groupby(df[target_col]).mean()
+        except Exception as e:
+            print("Warning: could not build disease profiles:", e)
 
 
 @app.get("/health")
@@ -403,59 +415,84 @@ def predict(request: PredictionRequest) -> PredictionResponse:
             severity_label="Need More Info",
         )
 
-    # Get prediction with probability
-    predicted_disease = model.predict([input_vector])[0]
-    probabilities = model.predict_proba([input_vector])[0]
-    confidence = float(np.max(probabilities))
-
-    # Get top 6 predictions with probabilities
+    # Predict using trained RandomForest model and symptom overlap
+    input_df = pd.DataFrame([input_vector], columns=features)
+    probabilities = model.predict_proba(input_df)[0]
     classes = model.classes_
-    top_indices = np.argsort(probabilities)[::-1][:6]
-    alternatives = []
-    for i in top_indices:
-        prob = float(probabilities[i]) * 100
-        if prob > 1.0:
-            alternatives.append({"disease": str(classes[i]), "score": f"{round(prob, 1)}%"})
+    raw_probs = dict(zip(classes, probabilities))
 
-    related_symptoms_text = ""
-    if confidence < 50.0:
+    matched_features = [f for f, v in zip(features, input_vector) if v == 1]
+
+    if disease_profiles is not None and len(matched_features) > 0:
+        avail_cols = [c for c in matched_features if c in disease_profiles.columns]
+        if avail_cols:
+            overlap = (disease_profiles[avail_cols] > 0.5).mean(axis=1)
+            combined_scores = {}
+            for d in disease_profiles.index:
+                ov = float(overlap.get(d, 0.0))
+                pr = float(raw_probs.get(d, 0.0))
+                # 70% weight on matching reported symptoms, 30% weight on model probability
+                combined_scores[d] = (ov * 0.7) + (pr * 0.3)
+
+            sorted_diseases = sorted(combined_scores.items(), key=lambda x: x[1], reverse=True)
+            top_disease, top_score = sorted_diseases[0]
+            predicted_disease = str(top_disease).strip()
+            confidence = min(0.98, max(0.60, float(top_score)))
+
+            alternatives = []
+            for d, score in sorted_diseases[1:6]:
+                prob = score * 100
+                if prob > 5.0 and str(d).strip() != predicted_disease:
+                    alternatives.append({"disease": str(d).strip(), "score": f"{round(prob, 1)}%"})
+        else:
+            predicted_disease = str(model.predict(input_df)[0]).strip()
+            confidence = float(np.max(probabilities))
+            top_indices = np.argsort(probabilities)[::-1][:6]
+            alternatives = []
+            for i in top_indices:
+                prob = float(probabilities[i]) * 100
+                if prob > 1.0 and str(classes[i]).strip() != predicted_disease:
+                    alternatives.append({"disease": str(classes[i]).strip(), "score": f"{round(prob, 1)}%"})
+    else:
+        predicted_disease = str(model.predict(input_df)[0]).strip()
+        confidence = float(np.max(probabilities))
+        top_indices = np.argsort(probabilities)[::-1][:6]
+        alternatives = []
+        for i in top_indices:
+            prob = float(probabilities[i]) * 100
+            if prob > 1.0 and str(classes[i]).strip() != predicted_disease:
+                alternatives.append({"disease": str(classes[i]).strip(), "score": f"{round(prob, 1)}%"})
+
+    # Look up severity mapping for predicted disease
+    severity_info = DISEASE_SEVERITY.get(predicted_disease, DEFAULT_SEVERITY)
+    recommendation = severity_info["recommendation"]
+    urgency_level = severity_info["urgency"]
+    specialty = severity_info["specialty"]
+
+    # Provide suggestions if other related symptoms could narrow down the condition further
+    if confidence < 0.70 and len(matched) > 0 and disease_profiles is not None:
         try:
-            import pandas as pd
-            df = pd.read_csv("training_data.csv")
-            if len(matched) > 0:
-                symptom_col = matched[0].replace(" ", "_")
-                if symptom_col in df.columns:
-                    numeric_df = df.select_dtypes(include=['number'])
-                    related = numeric_df[df[symptom_col] == 1].sum().drop(symptom_col, errors='ignore')
-                    top_related = related.nlargest(5).index.tolist()
-                    clean_related = [s.replace("_", " ") for s in top_related if related[s] > 0]
-                    if clean_related:
-                        related_symptoms_text = " Tip: If you also have " + ", ".join(clean_related) + ", please add them for a more accurate prediction."
+            symptom_col = matched[0].replace(" ", "_")
+            if symptom_col in disease_profiles.columns:
+                related = disease_profiles[disease_profiles[symptom_col] > 0.5].mean()
+                top_related = related.nlargest(6).index.tolist()
+                clean_related = [s.replace("_", " ") for s in top_related if s != symptom_col and s.replace("_", " ") not in matched][:3]
+                if clean_related:
+                    recommendation += " (Also watch for: " + ", ".join(clean_related) + ")."
         except Exception:
             pass
 
-    # Look up severity mapping
-    severity_info = DISEASE_SEVERITY.get(str(predicted_disease), DEFAULT_SEVERITY)
-    
-    if confidence < 50.0:
-        predicted_disease = "Multiple Possibilities"
-        recommendation = "Please provide more specific symptoms to narrow down the exact condition." + related_symptoms_text
-        urgency_level = "doctor_recommended"
-        specialty = "General Practitioner"
-    else:
-        recommendation = severity_info["recommendation"]
-
     return PredictionResponse(
-        predicted_disease=str(predicted_disease),
-        should_visit_doctor=True if confidence < 50.0 else severity_info["should_visit_doctor"],
-        urgency_level=urgency_level if confidence < 50.0 else severity_info["urgency"],
+        predicted_disease=predicted_disease,
+        should_visit_doctor=severity_info["should_visit_doctor"],
+        urgency_level=urgency_level,
         recommendation=recommendation,
-        specialty=specialty if confidence < 50.0 else severity_info["specialty"],
+        specialty=specialty,
         confidence=round(confidence * 100, 1),
         matched_symptoms=matched,
         all_matched_count=len(matched),
-        severity_label=SEVERITY_LABELS.get(severity_info["urgency"], "Unknown"),
-        alternatives=alternatives if confidence < 50.0 else []
+        severity_label=SEVERITY_LABELS.get(urgency_level, "Unknown"),
+        alternatives=alternatives
     )
 
 

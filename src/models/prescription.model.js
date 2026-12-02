@@ -27,8 +27,32 @@ const Prescription = sequelize.define('Prescription', {
     type: DataTypes.TEXT,
     allowNull: true,
   },
+  dosage: {
+    type: DataTypes.STRING,
+    allowNull: true,
+  },
+  frequency: {
+    type: DataTypes.STRING,
+    allowNull: true,
+  },
+  reminderTimes: {
+    type: DataTypes.JSON,
+    allowNull: true,
+  },
+  startDate: {
+    type: DataTypes.DATEONLY,
+    allowNull: true,
+  },
+  endDate: {
+    type: DataTypes.DATEONLY,
+    allowNull: true,
+  },
+  timezone: {
+    type: DataTypes.STRING,
+    defaultValue: 'Asia/Colombo',
+  },
   status: {
-    type: DataTypes.STRING, // e.g., 'Issued', 'Dispensed'
+    type: DataTypes.STRING, // e.g., 'Issued', 'Dispensed', 'Completed', 'Cancelled'
     defaultValue: 'Issued',
   },
 });

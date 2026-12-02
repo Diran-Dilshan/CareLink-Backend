@@ -104,10 +104,11 @@ class TriageMlService {
           confidence: response.body.confidence || 0,
           shouldVisitDoctor: response.body.should_visit_doctor ?? true,
           urgencyLevel: response.body.urgency_level || 'doctor_recommended',
-          urgencyLabel: response.body.urgency_label || 'Schedule a Doctor Visit',
+          urgencyLabel: response.body.severity_label || response.body.urgency_label || 'Schedule a Doctor Visit',
           recommendation: response.body.recommendation || '',
-          specialistType: response.body.specialist_type || 'General Physician',
+          specialistType: response.body.specialty || response.body.specialist_type || 'General Physician',
           matchedSymptoms: response.body.matched_symptoms || [],
+          alternatives: response.body.alternatives || [],
         };
       }
     } catch (error) {
@@ -163,6 +164,7 @@ class TriageMlService {
         specialistType: mlResult.specialistType,
         confidence: mlResult.confidence,
         matchedSymptoms: mlResult.matchedSymptoms,
+        alternatives: mlResult.alternatives || [],
       };
     }
 

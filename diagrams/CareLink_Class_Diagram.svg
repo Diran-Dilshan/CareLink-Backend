@@ -1,0 +1,191 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="4000" height="3000" viewBox="0 0 4000 3000" role="img" aria-labelledby="title description">
+  <title id="title">CareLink Backend — Integrated Class Diagram</title>
+  <desc id="description">One connected diagram of all 20 Sequelize models, their key attributes, and declared model associations.</desc>
+  <defs>
+    <style>
+      text { font-family: "Segoe UI", Arial, sans-serif; fill: #172554; }
+      .title { font-size: 58px; font-weight: 700; }
+      .subtitle { font-size: 28px; fill: #475569; }
+      .edge { fill: none; stroke: #315b91; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; opacity: .68; }
+      .edge-field { fill: none; stroke: #d97706; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 12 10; opacity: .85; }
+      .field { font-size: 25px; fill: #1e293b; }
+      .name { font-size: 32px; font-weight: 700; fill: #fff; }
+      .kind { font-size: 18px; font-weight: 700; fill: #e0ecff; letter-spacing: 1px; }
+      .footer { font-size: 23px; fill: #334155; }
+      .card { fill: #fff; stroke: #93a9c5; stroke-width: 2; }
+    </style>
+  </defs>
+
+  <rect width="4000" height="3000" fill="#f8fafc"/>
+  <text class="title" x="80" y="95">CareLink Backend — Integrated Class Diagram</text>
+  <text class="subtitle" x="82" y="148">All 20 Sequelize models · key attributes · connected associations</text>
+
+  <g aria-label="Model associations">
+    <path class="edge" d="M940 525 H1060"><title>User has one Patient</title></path>
+    <path class="edge" d="M500 330 V270 H2500 V330"><title>User has one Doctor</title></path>
+    <path class="edge" d="M500 330 V235 H3500 V330"><title>User has one Nurse</title></path>
+    <path class="edge" d="M1060 620 H1000 V1015 H940"><title>Patient has many Symptoms</title></path>
+    <path class="edge" d="M1500 720 V820"><title>Patient has many Appointments</title></path>
+    <path class="edge" d="M2060 570 H2000 V1015 H1940"><title>Doctor has many Appointments</title></path>
+    <path class="edge" d="M1940 620 H2000 V1015 H2060"><title>Patient has many Prescriptions</title></path>
+    <path class="edge" d="M2500 720 V820"><title>Doctor has many Prescriptions</title></path>
+    <path class="edge" d="M1940 1015 H2060"><title>Appointment has one Prescription</title></path>
+    <path class="edge" d="M1060 650 H1015 V1505 H940"><title>Patient has many CareSteps</title></path>
+    <path class="edge" d="M1060 680 H1025 V1505 H1060"><title>Patient has many HealthUpdates</title></path>
+    <path class="edge" d="M1940 680 H1985 V1505 H2060"><title>Patient has many NurseLogs</title></path>
+    <path class="edge" d="M1600 720 V795 H3970 V1505 H3940"><title>Patient has many WardAdmissions</title></path>
+    <path class="edge" d="M1940 600 H1990 V1995 H2060"><title>Patient has many MedicalDocuments</title></path>
+    <path class="edge" d="M1060 700 H1010 V1995 H940"><title>Patient has many MedicationReminders</title></path>
+    <path class="edge" d="M1060 710 H1035 V1995 H1060"><title>Patient has many AppointmentReminders</title></path>
+    <path class="edge-field" d="M1940 700 H2005 V1995 H2060"><title>AlertRule has an optional patientId field; no Sequelize association is declared</title></path>
+    <path class="edge" d="M2500 1210 V1260 H30 V1995 H940"><title>Prescription has many MedicationReminders</title></path>
+    <path class="edge" d="M1500 1210 V1260 H1020 V1995 H1060"><title>Appointment has many AppointmentReminders</title></path>
+    <path class="edge" d="M1500 720 H1020 V2485 H940"><title>Patient has many ReminderLogs</title></path>
+    <path class="edge" d="M500 2190 V2290"><title>MedicationReminder has many ReminderLogs</title></path>
+    <path class="edge" d="M1500 720 V780 H3500 V820"><title>Patient has many CriticalAlerts</title></path>
+    <path class="edge" d="M2940 600 H3000 V1015 H3060"><title>Doctor has many CriticalAlerts</title></path>
+    <path class="edge" d="M3500 720 V820"><title>Nurse has many CriticalAlerts</title></path>
+    <path class="edge" d="M3940 600 H3970 V1505 H3940"><title>Nurse has many WardAdmissions</title></path>
+    <path class="edge" d="M2940 1505 H3000 V1015 H3060"><title>NurseLog has many CriticalAlerts</title></path>
+    <path class="edge" d="M3500 1210 V1275 H3990 V2820 H1010 V2680 H1500"><title>CriticalAlert has many NotificationDeliveries</title></path>
+    <path class="edge" d="M60 470 H30 V2860 H1010 V2680 H1500"><title>User has many NotificationDeliveries</title></path>
+    <path class="edge" d="M60 620 H30 V2805 H2500 V2680"><title>User has many PushSubscriptions</title></path>
+    <path class="edge" d="M2940 600 H3000 V2485 H3060"><title>Doctor has many CareTeamMessages</title></path>
+    <path class="edge" d="M2940 680 H3000 V1505 H3060"><title>Doctor has many WardAdmissions</title></path>
+    <path class="edge" d="M1940 1100 H2060"><title>Appointment has many AppointmentReminders</title></path>
+    <path class="edge" d="M3940 1015 H3970 V2485 H3940"><title>CriticalAlert has many CareTeamMessages</title></path>
+  </g>
+
+  <g aria-label="User model">
+    <rect class="card" x="60" y="330" width="880" height="390" rx="14"/>
+    <path d="M74 330 H926 Q940 330 940 344 V405 H60 V344 Q60 330 74 330Z" fill="#1d4ed8"/>
+    <text class="name" x="92" y="379">User</text><text class="kind" x="820" y="376">MODEL</text>
+    <text class="field" x="92" y="455">id: UUID «PK»</text><text class="field" x="92" y="493">name: STRING</text><text class="field" x="92" y="531">email: STRING</text><text class="field" x="92" y="569">password: STRING</text><text class="field" x="92" y="607">role: ENUM</text>
+  </g>
+  <g aria-label="Patient model">
+    <rect class="card" x="1060" y="330" width="880" height="390" rx="14"/>
+    <path d="M1074 330 H1926 Q1940 330 1940 344 V405 H1060 V344 Q1060 330 1074 330Z" fill="#0f766e"/>
+    <text class="name" x="1092" y="379">Patient</text><text class="kind" x="1820" y="376">MODEL</text>
+    <text class="field" x="1092" y="455">id: UUID «PK»</text><text class="field" x="1092" y="493">userId: UUID «FK»</text><text class="field" x="1092" y="531">age: INTEGER</text><text class="field" x="1092" y="569">bloodType: STRING</text><text class="field" x="1092" y="607">diagnosis: STRING</text><text class="field" x="1092" y="645">status: STRING</text>
+  </g>
+  <g aria-label="Doctor model">
+    <rect class="card" x="2060" y="330" width="880" height="390" rx="14"/>
+    <path d="M2074 330 H2926 Q2940 330 2940 344 V405 H2060 V344 Q2060 330 2074 330Z" fill="#0f766e"/>
+    <text class="name" x="2092" y="379">Doctor</text><text class="kind" x="2820" y="376">MODEL</text>
+    <text class="field" x="2092" y="455">id: UUID «PK»</text><text class="field" x="2092" y="493">userId: UUID «FK»</text><text class="field" x="2092" y="531">specialization: STRING</text><text class="field" x="2092" y="569">licenseNumber: STRING</text><text class="field" x="2092" y="607">status: STRING</text>
+  </g>
+  <g aria-label="Nurse model">
+    <rect class="card" x="3060" y="330" width="880" height="390" rx="14"/>
+    <path d="M3074 330 H3926 Q3940 330 3940 344 V405 H3060 V344 Q3060 330 3074 330Z" fill="#0f766e"/>
+    <text class="name" x="3092" y="379">Nurse</text><text class="kind" x="3820" y="376">MODEL</text>
+    <text class="field" x="3092" y="455">id: UUID «PK»</text><text class="field" x="3092" y="493">userId: UUID «FK»</text><text class="field" x="3092" y="531">department: STRING</text><text class="field" x="3092" y="569">licenseNumber: STRING</text><text class="field" x="3092" y="607">status: STRING</text>
+  </g>
+
+  <g aria-label="Symptom model">
+    <rect class="card" x="60" y="820" width="880" height="390" rx="14"/>
+    <path d="M74 820 H926 Q940 820 940 834 V895 H60 V834 Q60 820 74 820Z" fill="#0f766e"/>
+    <text class="name" x="92" y="869">Symptom</text><text class="kind" x="820" y="866">MODEL</text>
+    <text class="field" x="92" y="945">id: UUID «PK»</text><text class="field" x="92" y="983">patientId: UUID «FK»</text><text class="field" x="92" y="1021">symptomsText: TEXT</text><text class="field" x="92" y="1059">severityScore: INTEGER</text><text class="field" x="92" y="1097">triagePriority: ENUM</text><text class="field" x="92" y="1135">predictedDisease: STRING</text>
+  </g>
+  <g aria-label="Appointment model">
+    <rect class="card" x="1060" y="820" width="880" height="390" rx="14"/>
+    <path d="M1074 820 H1926 Q1940 820 1940 834 V895 H1060 V834 Q1060 820 1074 820Z" fill="#0f766e"/>
+    <text class="name" x="1092" y="869">Appointment</text><text class="kind" x="1820" y="866">MODEL</text>
+    <text class="field" x="1092" y="945">id: UUID «PK»</text><text class="field" x="1092" y="983">patientId: UUID «FK»</text><text class="field" x="1092" y="1021">doctorId: UUID «FK»</text><text class="field" x="1092" y="1059">appointmentDate: DATEONLY</text><text class="field" x="1092" y="1097">status: ENUM</text><text class="field" x="1092" y="1135">triageId: UUID</text>
+  </g>
+  <g aria-label="Prescription model">
+    <rect class="card" x="2060" y="820" width="880" height="390" rx="14"/>
+    <path d="M2074 820 H2926 Q2940 820 2940 834 V895 H2060 V834 Q2060 820 2074 820Z" fill="#0f766e"/>
+    <text class="name" x="2092" y="869">Prescription</text><text class="kind" x="2820" y="866">MODEL</text>
+    <text class="field" x="2092" y="945">id: UUID «PK»</text><text class="field" x="2092" y="983">appointmentId: UUID «FK»</text><text class="field" x="2092" y="1021">patientId: UUID «FK»</text><text class="field" x="2092" y="1059">doctorId: UUID «FK»</text><text class="field" x="2092" y="1097">medicines: TEXT</text><text class="field" x="2092" y="1135">status: STRING</text>
+  </g>
+  <g aria-label="CriticalAlert model">
+    <rect class="card" x="3060" y="820" width="880" height="390" rx="14"/>
+    <path d="M3074 820 H3926 Q3940 820 3940 834 V895 H3060 V834 Q3060 820 3074 820Z" fill="#c2410c"/>
+    <text class="name" x="3092" y="869">CriticalAlert</text><text class="kind" x="3820" y="866">MODEL</text>
+    <text class="field" x="3092" y="945">id: UUID «PK»</text><text class="field" x="3092" y="983">patientId: UUID «FK»</text><text class="field" x="3092" y="1021">vitalLogId: UUID «FK»</text><text class="field" x="3092" y="1059">assignedDoctorId: UUID «FK»</text><text class="field" x="3092" y="1097">assignedNurseId: UUID «FK»</text><text class="field" x="3092" y="1135">severity: ENUM</text><text class="field" x="3092" y="1173">status: ENUM</text>
+  </g>
+
+  <g aria-label="CareStep model">
+    <rect class="card" x="60" y="1310" width="880" height="390" rx="14"/>
+    <path d="M74 1310 H926 Q940 1310 940 1324 V1385 H60 V1324 Q60 1310 74 1310Z" fill="#0f766e"/>
+    <text class="name" x="92" y="1359">CareStep</text><text class="kind" x="820" y="1356">MODEL</text>
+    <text class="field" x="92" y="1435">id: UUID «PK»</text><text class="field" x="92" y="1473">patientId: UUID «FK»</text><text class="field" x="92" y="1511">text: STRING</text><text class="field" x="92" y="1549">done: BOOLEAN</text><text class="field" x="92" y="1587">category: STRING</text>
+  </g>
+  <g aria-label="HealthUpdate model">
+    <rect class="card" x="1060" y="1310" width="880" height="390" rx="14"/>
+    <path d="M1074 1310 H1926 Q1940 1310 1940 1324 V1385 H1060 V1324 Q1060 1310 1074 1310Z" fill="#0f766e"/>
+    <text class="name" x="1092" y="1359">HealthUpdate</text><text class="kind" x="1820" y="1356">MODEL</text>
+    <text class="field" x="1092" y="1435">id: UUID «PK»</text><text class="field" x="1092" y="1473">patientId: UUID «FK»</text><text class="field" x="1092" y="1511">title: STRING</text><text class="field" x="1092" y="1549">detail: TEXT</text><text class="field" x="1092" y="1587">category: STRING</text><text class="field" x="1092" y="1625">isRead: BOOLEAN</text>
+  </g>
+  <g aria-label="NurseLog model">
+    <rect class="card" x="2060" y="1310" width="880" height="390" rx="14"/>
+    <path d="M2074 1310 H2926 Q2940 1310 2940 1324 V1385 H2060 V1324 Q2060 1310 2074 1310Z" fill="#0f766e"/>
+    <text class="name" x="2092" y="1359">NurseLog</text><text class="kind" x="2820" y="1356">MODEL</text>
+    <text class="field" x="2092" y="1435">id: UUID «PK»</text><text class="field" x="2092" y="1473">patientId: UUID «FK»</text><text class="field" x="2092" y="1511">nurseId: UUID</text><text class="field" x="2092" y="1549">vitals: STRING</text><text class="field" x="2092" y="1587">heartRate: FLOAT</text><text class="field" x="2092" y="1625">escalated: BOOLEAN</text>
+  </g>
+  <g aria-label="WardAdmission model">
+    <rect class="card" x="3060" y="1310" width="880" height="390" rx="14"/>
+    <path d="M3074 1310 H3926 Q3940 1310 3940 1324 V1385 H3060 V1324 Q3060 1310 3074 1310Z" fill="#0f766e"/>
+    <text class="name" x="3092" y="1359">WardAdmission</text><text class="kind" x="3820" y="1356">MODEL</text>
+    <text class="field" x="3092" y="1435">id: STRING «PK»</text><text class="field" x="3092" y="1473">patientId: UUID «FK»</text><text class="field" x="3092" y="1511">doctorId: UUID «FK»</text><text class="field" x="3092" y="1549">nurseId: UUID «FK»</text><text class="field" x="3092" y="1587">ward: STRING</text><text class="field" x="3092" y="1625">status: STRING</text>
+  </g>
+
+  <g aria-label="MedicationReminder model">
+    <rect class="card" x="60" y="1800" width="880" height="390" rx="14"/>
+    <path d="M74 1800 H926 Q940 1800 940 1814 V1875 H60 V1814 Q60 1800 74 1800Z" fill="#7c3aed"/>
+    <text class="name" x="92" y="1849">MedicationReminder</text><text class="kind" x="820" y="1846">MODEL</text>
+    <text class="field" x="92" y="1925">id: UUID «PK»</text><text class="field" x="92" y="1963">patientId: UUID «FK»</text><text class="field" x="92" y="2001">prescriptionId: UUID «FK»</text><text class="field" x="92" y="2039">medicationName: STRING</text><text class="field" x="92" y="2077">reminderTime: TIME</text><text class="field" x="92" y="2115">status: ENUM</text>
+  </g>
+  <g aria-label="AppointmentReminder model">
+    <rect class="card" x="1060" y="1800" width="880" height="390" rx="14"/>
+    <path d="M1074 1800 H1926 Q1940 1800 1940 1814 V1875 H1060 V1814 Q1060 1800 1074 1800Z" fill="#7c3aed"/>
+    <text class="name" x="1092" y="1849">AppointmentReminder</text><text class="kind" x="1820" y="1846">MODEL</text>
+    <text class="field" x="1092" y="1925">id: UUID «PK»</text><text class="field" x="1092" y="1963">appointmentId: UUID «FK»</text><text class="field" x="1092" y="2001">patientId: UUID «FK»</text><text class="field" x="1092" y="2039">reminderType: ENUM</text><text class="field" x="1092" y="2077">scheduledAt: DATE</text><text class="field" x="1092" y="2115">status: ENUM</text>
+  </g>
+  <g aria-label="MedicalDocument model">
+    <rect class="card" x="2060" y="1800" width="880" height="390" rx="14"/>
+    <path d="M2074 1800 H2926 Q2940 1800 2940 1814 V1875 H2060 V1814 Q2060 1800 2074 1800Z" fill="#7c3aed"/>
+    <text class="name" x="2092" y="1849">MedicalDocument</text><text class="kind" x="2820" y="1846">MODEL</text>
+    <text class="field" x="2092" y="1925">id: UUID «PK»</text><text class="field" x="2092" y="1963">patientId: UUID «FK»</text><text class="field" x="2092" y="2001">uploadedByUserId: UUID</text><text class="field" x="2092" y="2039">documentName: STRING</text><text class="field" x="2092" y="2077">category: ENUM</text><text class="field" x="2092" y="2115">reviewStatus: STRING</text>
+  </g>
+  <g aria-label="AlertRule model">
+    <rect class="card" x="3060" y="1800" width="880" height="390" rx="14"/>
+    <path d="M3074 1800 H3926 Q3940 1800 3940 1814 V1875 H3060 V1814 Q3060 1800 3074 1800Z" fill="#c2410c"/>
+    <text class="name" x="3092" y="1849">AlertRule</text><text class="kind" x="3820" y="1846">MODEL</text>
+    <text class="field" x="3092" y="1925">id: UUID «PK»</text><text class="field" x="3092" y="1963">patientId: UUID (optional)</text><text class="field" x="3092" y="2001">ruleName: STRING</text><text class="field" x="3092" y="2039">metric: ENUM</text><text class="field" x="3092" y="2077">criticalLow / criticalHigh: FLOAT</text><text class="field" x="3092" y="2115">isApproved: BOOLEAN</text><text class="field" x="3092" y="2153">isActive: BOOLEAN</text>
+  </g>
+
+  <g aria-label="ReminderLog model">
+    <rect class="card" x="60" y="2290" width="880" height="390" rx="14"/>
+    <path d="M74 2290 H926 Q940 2290 940 2304 V2365 H60 V2304 Q60 2290 74 2290Z" fill="#7c3aed"/>
+    <text class="name" x="92" y="2339">ReminderLog</text><text class="kind" x="820" y="2336">MODEL</text>
+    <text class="field" x="92" y="2415">id: UUID «PK»</text><text class="field" x="92" y="2453">reminderId: UUID «FK»</text><text class="field" x="92" y="2491">patientId: UUID «FK»</text><text class="field" x="92" y="2529">channel: STRING</text><text class="field" x="92" y="2567">status: STRING</text><text class="field" x="92" y="2605">scheduledTime: DATE</text>
+  </g>
+  <g aria-label="NotificationDelivery model">
+    <rect class="card" x="1060" y="2290" width="880" height="390" rx="14"/>
+    <path d="M1074 2290 H1926 Q1940 2290 1940 2304 V2365 H1060 V2304 Q1060 2290 1074 2290Z" fill="#7c3aed"/>
+    <text class="name" x="1092" y="2339">NotificationDelivery</text><text class="kind" x="1820" y="2336">MODEL</text>
+    <text class="field" x="1092" y="2415">id: UUID «PK»</text><text class="field" x="1092" y="2453">alertId: UUID «FK»</text><text class="field" x="1092" y="2491">recipientUserId: UUID «FK»</text><text class="field" x="1092" y="2529">channel: ENUM</text><text class="field" x="1092" y="2567">status: ENUM</text>
+  </g>
+  <g aria-label="PushSubscription model">
+    <rect class="card" x="2060" y="2290" width="880" height="390" rx="14"/>
+    <path d="M2074 2290 H2926 Q2940 2290 2940 2304 V2365 H2060 V2304 Q2060 2290 2074 2290Z" fill="#7c3aed"/>
+    <text class="name" x="2092" y="2339">PushSubscription</text><text class="kind" x="2820" y="2336">MODEL</text>
+    <text class="field" x="2092" y="2415">id: UUID «PK»</text><text class="field" x="2092" y="2453">userId: UUID «FK»</text><text class="field" x="2092" y="2491">role: STRING</text><text class="field" x="2092" y="2529">endpoint: TEXT</text><text class="field" x="2092" y="2567">platform: STRING</text>
+  </g>
+  <g aria-label="CareTeamMessage model">
+    <rect class="card" x="3060" y="2290" width="880" height="390" rx="14"/>
+    <path d="M3074 2290 H3926 Q3940 2290 3940 2304 V2365 H3060 V2304 Q3060 2290 3074 2290Z" fill="#7c3aed"/>
+    <text class="name" x="3092" y="2339">CareTeamMessage</text><text class="kind" x="3820" y="2336">MODEL</text>
+    <text class="field" x="3092" y="2415">id: UUID «PK»</text><text class="field" x="3092" y="2453">alertId: UUID «FK»</text><text class="field" x="3092" y="2491">patientId: UUID</text><text class="field" x="3092" y="2529">doctorId: UUID «FK»</text><text class="field" x="3092" y="2567">senderUserId: UUID</text><text class="field" x="3092" y="2605">message: TEXT</text><text class="field" x="3092" y="2643">taskStatus: ENUM</text>
+  </g>
+
+  <g aria-label="Legend">
+    <line x1="85" y1="2840" x2="165" y2="2840" stroke="#315b91" stroke-width="5"/>
+    <text class="footer" x="182" y="2848">Declared Sequelize association</text>
+    <line x1="590" y1="2840" x2="670" y2="2840" stroke="#d97706" stroke-width="5" stroke-dasharray="12 10"/>
+    <text class="footer" x="688" y="2848">FK field only (not a declared association)</text>
+    <text class="footer" x="85" y="2905">«PK» primary key  ·  «FK» foreign key  ·  Only key attributes are shown; see model files for the complete field lists.</text>
+  </g>
+</svg>

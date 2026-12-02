@@ -28,6 +28,31 @@ const Doctor = sequelize.define('Doctor', {
     type: DataTypes.TEXT, // JSON string or text details of available hours
     allowNull: true,
   },
+  status: {
+    type: DataTypes.STRING,
+    defaultValue: 'Pending',
+    allowNull: false,
+  },
+  nicFrontUrl: {
+    type: DataTypes.TEXT,
+    allowNull: true,
+  },
+  nicBackUrl: {
+    type: DataTypes.TEXT,
+    allowNull: true,
+  },
+  licenseDocumentUrl: {
+    type: DataTypes.TEXT,
+    allowNull: true,
+  },
+  rejectionReason: {
+    type: DataTypes.TEXT,
+    allowNull: true,
+  },
+  profileImageUrl: {
+    type: DataTypes.TEXT,
+    allowNull: true,
+  },
 });
 
 export default Doctor;

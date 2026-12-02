@@ -20,15 +20,31 @@ const Appointment = sequelize.define('Appointment', {
     allowNull: false,
   },
   timeSlot: {
-    type: DataTypes.STRING, // e.g. "09:00 AM - 09:30 AM"
+    type: DataTypes.STRING,
     allowNull: false,
   },
   status: {
-    type: DataTypes.ENUM('Scheduled', 'Completed', 'Cancelled', 'No-Show'),
+    type: DataTypes.ENUM('Pending', 'Approved', 'Scheduled', 'Attended', 'Not Attended', 'Missed', 'Completed', 'Cancelled', 'No-Show'),
     defaultValue: 'Scheduled',
   },
   notes: {
     type: DataTypes.TEXT,
+    allowNull: true,
+  },
+  reportUrl: {
+    type: DataTypes.STRING,
+    allowNull: true,
+  },
+  predictedDisease: {
+    type: DataTypes.STRING,
+    allowNull: true,
+  },
+  specialistType: {
+    type: DataTypes.STRING,
+    allowNull: true,
+  },
+  triageId: {
+    type: DataTypes.UUID,
     allowNull: true,
   },
 });

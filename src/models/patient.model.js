@@ -35,6 +35,46 @@ const Patient = sequelize.define('Patient', {
     type: DataTypes.TEXT,
     allowNull: true,
   },
+  wellbeingStatus: {
+    type: DataTypes.STRING,
+    defaultValue: 'Stable',
+  },
+  activeAlertsCount: {
+    type: DataTypes.INTEGER,
+    defaultValue: 0,
+  },
+  healthSummary: {
+    type: DataTypes.TEXT,
+    allowNull: true,
+  },
+  diagnosis: {
+    type: DataTypes.STRING,
+    defaultValue: 'Pending Assessment',
+  },
+  room: {
+    type: DataTypes.STRING,
+    defaultValue: 'Outpatient',
+  },
+  medicationAdherence: {
+    type: DataTypes.INTEGER,
+    defaultValue: 96,
+  },
+  allergies: {
+    type: DataTypes.STRING,
+    defaultValue: 'None',
+  },
+  warnings: {
+    type: DataTypes.STRING,
+    defaultValue: 'None',
+  },
+  status: {
+    type: DataTypes.STRING,
+    defaultValue: 'Active',
+  },
+  alertDetail: {
+    type: DataTypes.STRING,
+    allowNull: true,
+  },
 });
 
 export default Patient;
