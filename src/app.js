@@ -151,6 +151,7 @@ const startServer = async () => {
         ALTER TABLE "Doctors" ADD COLUMN IF NOT EXISTS "phone" VARCHAR(255);
         ALTER TABLE "Doctors" ADD COLUMN IF NOT EXISTS "availability" TEXT;
         ALTER TABLE "Doctors" ADD COLUMN IF NOT EXISTS "profileImageUrl" TEXT;
+        ALTER TABLE "Patients" ADD COLUMN IF NOT EXISTS "profileImageUrl" TEXT;
 
         ALTER TABLE "Nurses" ADD COLUMN IF NOT EXISTS "nicFrontUrl" TEXT;
         ALTER TABLE "Nurses" ADD COLUMN IF NOT EXISTS "nicBackUrl" TEXT;

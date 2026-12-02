@@ -16,7 +16,7 @@ const router = express.Router();
 // All medication reminder routes require authentication
 router.use(protect);
 
-router.post('/', authorize('doctor', 'admin'), createMedicationReminder);
+router.post('/', authorize('patient', 'doctor', 'admin'), createMedicationReminder);
 router.get('/', authorize('patient', 'doctor', 'nurse', 'admin'), getMedicationReminders);
 router.put('/notifications/mark-read', authorize('patient'), markReminderNotificationsRead);
 router.put('/:id', authorize('doctor', 'patient', 'admin'), updateMedicationReminder);

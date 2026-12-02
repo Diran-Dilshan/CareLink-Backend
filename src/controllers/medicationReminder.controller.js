@@ -13,6 +13,7 @@ import {
   getDateStrInTimeZone,
   addDaysToDateStr,
   formatTime12Hour,
+  processDueMedicationReminders,
 } from '../services/medicationReminder.service.js';
 import { normalizeMedicineType } from '../utils/prescriptionValidation.js';
 
@@ -94,9 +95,10 @@ export const createMedicationReminder = async (req, res, next) => {
     }
 
     const tz = timezone || DEFAULT_TIMEZONE;
-    const todayStr = getDateStrInTimeZone(new Date(), tz);
+    const now = new Date();
+    const todayStr = getDateStrInTimeZone(now, tz);
     const cleanStart = startDate || todayStr;
-    const cleanEnd = endDate || addDaysToDateStr(cleanStart, 5);
+    let cleanEnd = endDate || addDaysToDateStr(cleanStart, 5);
     const cleanTime = normalizeTimeString(reminderTime || '08:00');
     const cleanMedName = String(medicationName).trim();
     const targetMedBase = normalizeMedicineType(cleanMedName) || cleanMedName.toLowerCase();
@@ -119,14 +121,26 @@ export const createMedicationReminder = async (req, res, next) => {
       });
     }
 
-    const nextReminderAt = computeNextReminderAt({
+    let nextReminderAt = computeNextReminderAt({
       startDate: cleanStart,
       endDate: cleanEnd,
       reminderTime: cleanTime,
       timezone: tz,
-      afterDate: new Date(),
+      afterDate: now,
       inclusive: true,
     });
+    if (!nextReminderAt) {
+      // Allow patients/clinicians to schedule a reminder for any time even if today's slot passed
+      cleanEnd = addDaysToDateStr(todayStr, 5);
+      nextReminderAt = computeNextReminderAt({
+        startDate: todayStr,
+        endDate: cleanEnd,
+        reminderTime: cleanTime,
+        timezone: tz,
+        afterDate: now,
+        inclusive: true,
+      });
+    }
 
     const reminder = await MedicationReminder.create({
       patientId: targetPatientId,
@@ -142,6 +156,17 @@ export const createMedicationReminder = async (req, res, next) => {
       status: nextReminderAt ? 'Active' : 'Completed',
       nextReminderAt,
     });
+
+    // If the scheduled dose is within the next 60 minutes, dispatch pre-reminder SMS immediately
+    if (
+      process.env.DB_STORAGE !== ':memory:' &&
+      nextReminderAt &&
+      nextReminderAt.getTime() - now.getTime() <= 60 * 60 * 1000
+    ) {
+      processDueMedicationReminders().catch((err) =>
+        console.warn('[MedicationReminder Immediate Trigger]:', err.message)
+      );
+    }
 
     res.status(201).json({
       success: true,
@@ -245,15 +270,31 @@ export const updateMedicationReminder = async (req, res, next) => {
       reminder.status = status;
     }
 
+    const now = new Date();
+    const tz = reminder.timezone || DEFAULT_TIMEZONE;
+    const todayStr = getDateStrInTimeZone(now, tz);
+
     if (reminder.status === 'Active') {
-      reminder.nextReminderAt = computeNextReminderAt({
+      let nextAt = computeNextReminderAt({
         startDate: reminder.startDate,
         endDate: reminder.endDate,
         reminderTime: reminder.reminderTime,
-        timezone: reminder.timezone || DEFAULT_TIMEZONE,
-        afterDate: new Date(),
+        timezone: tz,
+        afterDate: now,
         inclusive: true,
       });
+      if (!nextAt) {
+        reminder.endDate = addDaysToDateStr(todayStr, 5);
+        nextAt = computeNextReminderAt({
+          startDate: todayStr,
+          endDate: reminder.endDate,
+          reminderTime: reminder.reminderTime,
+          timezone: tz,
+          afterDate: now,
+          inclusive: true,
+        });
+      }
+      reminder.nextReminderAt = nextAt;
       if (!reminder.nextReminderAt) {
         reminder.status = 'Completed';
       }
@@ -262,6 +303,17 @@ export const updateMedicationReminder = async (req, res, next) => {
     }
 
     await reminder.save();
+
+    if (
+      process.env.DB_STORAGE !== ':memory:' &&
+      reminder.status === 'Active' &&
+      reminder.nextReminderAt &&
+      reminder.nextReminderAt.getTime() - now.getTime() <= 60 * 60 * 1000
+    ) {
+      processDueMedicationReminders().catch((err) =>
+        console.warn('[MedicationReminder Update Trigger]:', err.message)
+      );
+    }
 
     res.json({
       success: true,
@@ -281,16 +333,34 @@ export const pauseMedicationReminder = async (req, res, next) => {
       return res.status(errorStatus).json({ success: false, message: errorMessage });
     }
 
-    const resumeRequested = req.body?.resume === true || reminder.status === 'Paused';
-    if (resumeRequested && reminder.status === 'Paused') {
-      const nextAt = computeNextReminderAt({
+    const now = new Date();
+    const tz = reminder.timezone || DEFAULT_TIMEZONE;
+    const todayStr = getDateStrInTimeZone(now, tz);
+    const resumeRequested = req.body?.resume === true || reminder.status !== 'Active';
+
+    if (resumeRequested && reminder.status !== 'Active') {
+      if (req.body?.reminderTime) {
+        reminder.reminderTime = normalizeTimeString(req.body.reminderTime);
+      }
+      let nextAt = computeNextReminderAt({
         startDate: reminder.startDate,
         endDate: reminder.endDate,
         reminderTime: reminder.reminderTime,
-        timezone: reminder.timezone || DEFAULT_TIMEZONE,
-        afterDate: new Date(),
+        timezone: tz,
+        afterDate: now,
         inclusive: true,
       });
+      if (!nextAt) {
+        reminder.endDate = addDaysToDateStr(todayStr, 5);
+        nextAt = computeNextReminderAt({
+          startDate: todayStr,
+          endDate: reminder.endDate,
+          reminderTime: reminder.reminderTime,
+          timezone: tz,
+          afterDate: now,
+          inclusive: true,
+        });
+      }
       reminder.status = nextAt ? 'Active' : 'Completed';
       reminder.nextReminderAt = nextAt;
     } else {
@@ -298,6 +368,17 @@ export const pauseMedicationReminder = async (req, res, next) => {
     }
 
     await reminder.save();
+
+    if (
+      process.env.DB_STORAGE !== ':memory:' &&
+      reminder.status === 'Active' &&
+      reminder.nextReminderAt &&
+      reminder.nextReminderAt.getTime() - now.getTime() <= 60 * 60 * 1000
+    ) {
+      processDueMedicationReminders().catch((err) =>
+        console.warn('[MedicationReminder Resume Trigger]:', err.message)
+      );
+    }
 
     res.json({
       success: true,

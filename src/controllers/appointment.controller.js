@@ -515,8 +515,9 @@ export const writePrescription = async (req, res, next) => {
         }
       }
 
-      // Supersede older active MedicationReminders from PREVIOUS appointments for the same medicine type
-      // so the patient's Medication Reminders list still displays each medicine type only once with the latest schedule
+      // Cross-appointment duplicate medicine check:
+      // Block prescribing the same medicine type to the same patient if an active/unexpired course is still ongoing.
+      const todayStr = getDateStrInTimeZone(new Date(), tz);
       const otherActiveReminders = await MedicationReminder.findAll({
         where: {
           patientId: appointment.patientId,
@@ -527,11 +528,26 @@ export const writePrescription = async (req, res, next) => {
 
       for (const oldRem of otherActiveReminders) {
         const remBase = normalizeMedicineType(oldRem.medicationName) || oldRem.medicationName.toLowerCase();
-        if (requestedTypes.some((r) => r.base === remBase)) {
-          oldRem.status = 'Completed';
-          oldRem.nextReminderAt = null;
-          await oldRem.save();
+        const conflict = requestedTypes.find((r) => r.base === remBase);
+        if (!conflict) continue;
+
+        const remEndDate = oldRem.endDate ? String(oldRem.endDate).slice(0, 10) : '';
+        const isCourseStillActive = !remEndDate || remEndDate >= todayStr;
+
+        if (isCourseStillActive) {
+          const untilLabel = remEndDate ? ` (active until ${remEndDate})` : '';
+          const conflictMsg = `Medication "${conflict.raw}" is already prescribed to this patient${untilLabel}. You cannot prescribe the same medicine again before the current course expires.`;
+          return res.status(409).json({
+            success: false,
+            message: conflictMsg,
+            errors: [conflictMsg],
+          });
         }
+
+        // Previous course has already expired — mark old reminder Completed before creating the new schedule
+        oldRem.status = 'Completed';
+        oldRem.nextReminderAt = null;
+        await oldRem.save();
       }
     }
 

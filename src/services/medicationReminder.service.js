@@ -388,6 +388,7 @@ export const processDueMedicationReminders = async ({ now = new Date(), smsSende
     skipped: false,
     processed: 0,
     sentSms: 0,
+    preRemindersSent: 0,
     failedSms: 0,
     inAppCreated: 0,
     expiredMissed: 0,
@@ -395,6 +396,128 @@ export const processDueMedicationReminders = async ({ now = new Date(), smsSende
   };
 
   try {
+    // 0. Process upcoming pre-dose reminders (within 60 mins before dose time: 1 hour, 15 mins, 10 mins)
+    const preWindowEnd = new Date(now.getTime() + 60 * 60 * 1000);
+    const upcomingReminders = await MedicationReminder.findAll({
+      where: {
+        status: 'Active',
+        nextReminderAt: {
+          [Op.gt]: now,
+          [Op.lte]: preWindowEnd,
+        },
+      },
+      include: [
+        {
+          model: Patient,
+          include: [{ model: User, attributes: ['id', 'name', 'email'] }],
+        },
+        {
+          model: Prescription,
+          required: false,
+        },
+      ],
+    });
+
+    for (const reminder of upcomingReminders) {
+      if (reminder.Prescription && ['Cancelled', 'Completed'].includes(reminder.Prescription.status)) {
+        continue;
+      }
+
+      const tz = reminder.timezone || DEFAULT_TIMEZONE;
+      const scheduledUtc = new Date(reminder.nextReminderAt);
+      const minutesUntilDose = Math.max(1, Math.round((scheduledUtc.getTime() - now.getTime()) / (60 * 1000)));
+      if (minutesUntilDose > 60) continue;
+
+      const stage = minutesUntilDose <= 10 ? '10' : minutesUntilDose <= 15 ? '15' : '60';
+      const scheduledDateInTz = getDateStrInTimeZone(scheduledUtc, tz);
+      const canonicalScheduledUtc = zonedDateTimeToUtc(scheduledDateInTz, reminder.reminderTime, tz);
+      const preDoseKey = `${reminder.id}:${canonicalScheduledUtc.toISOString()}:pre:${stage}`;
+
+      const alreadySentPreSms = await ReminderLog.findOne({
+        where: {
+          doseKey: preDoseKey,
+          notificationType: 'SMS',
+          deliveryStatus: { [Op.in]: ['Queued', 'Sent', 'Simulated'] },
+        },
+      });
+      if (alreadySentPreSms) continue;
+
+      const patient = reminder.Patient;
+      const patientName = patient?.User?.name || 'Patient';
+      const formattedTime = formatTime12Hour(reminder.reminderTime);
+      const medDisplay = [reminder.medicationName, reminder.dosage].filter(Boolean).join(' ').trim();
+
+      const smsRes = await smsSender({
+        phone: patient?.phone,
+        patientName,
+        medicationName: reminder.medicationName,
+        dosage: reminder.dosage,
+        scheduledTimeFormatted: formattedTime,
+        minutesBefore: minutesUntilDose,
+      });
+
+      const deliveryStatus = smsRes.sent ? 'Queued' : smsRes.simulated ? 'Simulated' : 'Failed';
+      await ReminderLog.create({
+        reminderId: reminder.id,
+        patientId: reminder.patientId,
+        notificationType: 'SMS',
+        scheduledTime: canonicalScheduledUtc,
+        sentTime: smsRes.sent || smsRes.simulated ? now : null,
+        deliveryStatus,
+        errorDetails: smsRes.sent
+          ? (smsRes.providerMessageId
+            ? `Pre-reminder (${minutesUntilDose}m before) queued at gateway (batch=${smsRes.providerMessageId}, cid=${smsRes.correlationId})`
+            : null)
+          : smsRes.reason || null,
+        retryAttempt: 0,
+        doseKey: preDoseKey,
+      });
+
+      if (smsRes.sent || smsRes.simulated) {
+        summary.sentSms += 1;
+        summary.preRemindersSent += 1;
+        summary.processed += 1;
+      } else {
+        summary.failedSms += 1;
+      }
+
+      const existingPreInApp = await ReminderLog.findOne({
+        where: {
+          doseKey: preDoseKey,
+          notificationType: 'IN_APP',
+          deliveryStatus: 'Sent',
+        },
+      });
+      if (!existingPreInApp) {
+        try {
+          const leadText = minutesUntilDose >= 55 ? 'in 1 hour' : `in ${minutesUntilDose} mins`;
+          await HealthUpdate.create({
+            patientId: reminder.patientId,
+            title: `Upcoming Medication (${leadText}): ${medDisplay}`,
+            detail: `Reminder to take your ${medDisplay} ${leadText} at ${formattedTime}.`,
+            dotColor: '#0284c7',
+            time: formattedTime,
+            category: 'Medication Reminder',
+            isRead: false,
+          });
+          await ReminderLog.create({
+            reminderId: reminder.id,
+            patientId: reminder.patientId,
+            notificationType: 'IN_APP',
+            scheduledTime: canonicalScheduledUtc,
+            sentTime: now,
+            deliveryStatus: 'Sent',
+            errorDetails: null,
+            retryAttempt: 0,
+            doseKey: preDoseKey,
+          });
+          summary.inAppCreated += 1;
+        } catch {
+          // non-fatal
+        }
+      }
+    }
+
     const dueReminders = await MedicationReminder.findAll({
       where: {
         status: 'Active',

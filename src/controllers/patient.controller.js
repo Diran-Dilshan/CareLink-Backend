@@ -147,7 +147,20 @@ export const getPatientProfile = async (req, res, next) => {
 
 export const updatePatientProfile = async (req, res, next) => {
   try {
-    const { name, age, gender, bloodType, phone, address, medicalHistory, wellbeingStatus, activeAlertsCount, healthSummary } = req.body;
+    const {
+      name,
+      age,
+      gender,
+      bloodType,
+      phone,
+      address,
+      medicalHistory,
+      wellbeingStatus,
+      activeAlertsCount,
+      healthSummary,
+      profileImageUrl,
+      removeProfileImage,
+    } = req.body;
 
     const patient = await Patient.findOne({ where: { userId: req.user.id } });
     if (!patient) {
@@ -174,8 +187,28 @@ export const updatePatientProfile = async (req, res, next) => {
       await User.update({ name: name.trim() }, { where: { id: req.user.id } });
     }
 
+    let nextAge = patient.age;
+    if (age !== undefined) {
+      if (age === '' || age === null || age === 'null') {
+        nextAge = null;
+      } else {
+        const parsedAge = Number(age);
+        nextAge = Number.isNaN(parsedAge) ? patient.age : parsedAge;
+      }
+    }
+
+    let nextProfileImageUrl = patient.profileImageUrl;
+    if (req.file) {
+      const baseUrl = `${req.protocol}://${req.get('host')}`;
+      nextProfileImageUrl = `${baseUrl}/uploads/${req.file.filename}`;
+    } else if (removeProfileImage === 'true' || removeProfileImage === true) {
+      nextProfileImageUrl = null;
+    } else if (profileImageUrl !== undefined) {
+      nextProfileImageUrl = profileImageUrl || null;
+    }
+
     await patient.update({
-      age: age !== undefined ? age : patient.age,
+      age: nextAge,
       gender: gender !== undefined ? gender : patient.gender,
       bloodType: bloodType !== undefined ? bloodType : patient.bloodType,
       phone: cleanPhone,
@@ -184,6 +217,7 @@ export const updatePatientProfile = async (req, res, next) => {
       wellbeingStatus: wellbeingStatus !== undefined ? wellbeingStatus : patient.wellbeingStatus,
       activeAlertsCount: activeAlertsCount !== undefined ? activeAlertsCount : patient.activeAlertsCount,
       healthSummary: healthSummary !== undefined ? healthSummary : patient.healthSummary,
+      profileImageUrl: nextProfileImageUrl,
     });
 
     // Catch-up: patient just added a phone number -> send SMS for prescriptions issued while no number was on file

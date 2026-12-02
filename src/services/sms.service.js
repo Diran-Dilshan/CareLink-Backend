@@ -658,23 +658,34 @@ export const sendMedicationReminderSms = async ({
   medicationName,
   dosage,
   scheduledTimeFormatted,
+  minutesBefore = 0,
 }) => {
   const cleanPatient = (patientName || 'Patient').trim();
   const firstName = cleanPatient.split(/\s+/)[0] || 'Patient';
   const medLabel = [medicationName, dosage].filter(Boolean).join(' ').trim() || 'your';
   const timeDot = scheduledTimeFormatted ? formatSmsTimeDot(scheduledTimeFormatted) : 'your scheduled time';
+  const mins = Number(minutesBefore) || 0;
 
   // Conversational single-line GSM-7 SMS (<= 160 chars, no colons/newlines) to avoid carrier 0x46 spam filtering
-  const message = sanitizeSmsText(
-    `Hi ${firstName}, please take your ${medLabel} medicine at ${timeDot}.`,
-    160
-  );
+  let rawMessage;
+  let logTag = 'Medication Reminder';
+  if (mins >= 55) {
+    rawMessage = `Hi ${firstName}, reminder to take your ${medLabel} medicine in 1 hour at ${timeDot}.`;
+    logTag = 'Medication Pre-Reminder (1h)';
+  } else if (mins > 0) {
+    rawMessage = `Hi ${firstName}, reminder to take your ${medLabel} medicine in ${mins} mins at ${timeDot}.`;
+    logTag = `Medication Pre-Reminder (${mins}m)`;
+  } else {
+    rawMessage = `Hi ${firstName}, please take your ${medLabel} medicine at ${timeDot}.`;
+  }
+
+  const message = sanitizeSmsText(rawMessage, 160);
 
   return dispatchSmslenzMessage({
     phone,
     recipientLabel: cleanPatient,
     message,
-    logTag: 'Medication Reminder',
+    logTag,
   });
 };
 

@@ -15,12 +15,13 @@ import {
   scanPatientVitals,
 } from '../controllers/patient.controller.js';
 import { protect, authorize } from '../middleware/auth.middleware.js';
+import { uploadCredentials } from '../middleware/upload.middleware.js';
 
 const router = express.Router();
 
 // Specific Patient Portal Routes (Patient Role) — must be registered before dynamic /:id routes
 router.get('/profile', protect, authorize('patient'), getPatientProfile);
-router.put('/profile', protect, authorize('patient'), updatePatientProfile);
+router.put('/profile', protect, authorize('patient'), uploadCredentials.single('profileImage'), updatePatientProfile);
 router.get('/doctors', protect, getApprovedDoctors);
 router.put('/care-steps/:id', protect, authorize('patient'), toggleCareStep);
 router.post('/care-steps', protect, authorize('patient'), addCareStep);

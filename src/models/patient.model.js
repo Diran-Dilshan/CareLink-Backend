@@ -75,6 +75,10 @@ const Patient = sequelize.define('Patient', {
     type: DataTypes.STRING,
     allowNull: true,
   },
+  profileImageUrl: {
+    type: DataTypes.TEXT,
+    allowNull: true,
+  },
 });
 
 export default Patient;

@@ -27,6 +27,7 @@ const {
 } = await import('../src/services/medicationReminder.service.js');
 
 const {
+  createMedicationReminder,
   recordMedicationTaken,
   recordMedicationNotTaken,
   pauseMedicationReminder,
@@ -84,7 +85,7 @@ try {
     frequency: 'Three times daily',
     reminderTimes: ['08:00', '14:00', '20:00'],
     startDate: '2026-11-25',
-    endDate: '2026-11-28',
+    endDate: '2026-12-28',
     timezone: DEFAULT_TIMEZONE,
     dosageInstructions: 'Take after meals',
     status: 'Issued',
@@ -324,8 +325,8 @@ try {
   assert.equal(resRxSameAptDup.statusCode, 409, 'Prescribing same medicine type twice on the SAME appointment must return 409 Conflict');
   assert.ok(/already prescribed for this appointment/i.test(resRxSameAptDup.body.message));
 
-  // On a NEW appointment (apptA2), prescribing the same medicine type again IS allowed and supersedes old reminder
-  const resRxNewAptSameMed = createMockRes();
+  // On a NEW appointment (apptA2), prescribing the SAME medicine type while the active course has NOT expired must be blocked (409)
+  const resRxActiveDupAcrossApts = createMockRes();
   await writePrescription(
     {
       user: { id: docUser.id, role: 'doctor', name: docUser.name },
@@ -340,15 +341,117 @@ try {
         dosageInstructions: 'Twice daily',
       },
     },
+    resRxActiveDupAcrossApts,
+    (e) => { throw e; }
+  );
+  assert.equal(resRxActiveDupAcrossApts.statusCode, 409, 'Prescribing an already-active unexpired medicine on another appointment must return 409 Conflict');
+  assert.ok(/already prescribed to this patient/i.test(resRxActiveDupAcrossApts.body.message));
+
+  // Once the previous course expires (endDate < today), prescribing the same medicine type on a NEW appointment IS allowed
+  await MedicationReminder.update(
+    { endDate: '2026-11-28' },
+    { where: { patientId: patientB.id } }
+  );
+  const resRxNewAptSameMed = createMockRes();
+  await writePrescription(
+    {
+      user: { id: docUser.id, role: 'doctor', name: docUser.name },
+      body: {
+        appointmentId: apptA2.id,
+        medicines: 'amoxicillin 250mg, paracetamol 500mg',
+        dosage: '500mg',
+        frequency: 'Twice daily',
+        reminderTimes: ['09:00', '21:00'],
+        startDate: '2026-12-02',
+        endDate: '2026-12-08',
+        dosageInstructions: 'Twice daily',
+      },
+    },
     resRxNewAptSameMed,
     (e) => { throw e; }
   );
-  assert.equal(resRxNewAptSameMed.statusCode, 201, 'Prescribing same medicine type on a NEW appointment must succeed');
+  assert.equal(resRxNewAptSameMed.statusCode, 201, 'Prescribing same medicine type on a NEW appointment after previous course expired must succeed');
   assert.equal(resRxNewAptSameMed.body.sms.totalMedicines, 2, 'SMS must be dispatched one after another for all prescribed medicines');
   assert.equal(resRxNewAptSameMed.body.sms.results.length, 2, 'Two sequential SMS messages must be generated for the 2 medicines');
-  console.log('✅ Test 13 passed: Per-appointment duplicate medicine blocked, new-appointment re-prescription allowed, and sequential multi-medicine SMS verified');
+  console.log('✅ Test 13 passed: Active unexpired duplicate medicine blocked with doctor alert (409), post-expiry re-prescription allowed, and sequential multi-medicine SMS verified');
 
-  console.log('\n🎉 ALL 13 AUTOMATED MEDICATION REMINDER & VALIDATION TESTS PASSED!');
+  // 14. Patient can re-enable a Completed reminder, create custom-time alert, and receive 60m / 15m / 10m pre-dose SMS
+  const completedRem = await MedicationReminder.create({
+    patientId: patientA.id,
+    medicationName: 'Cetirizine',
+    dosage: '10mg',
+    reminderTime: '18:00:00',
+    startDate: '2026-11-20',
+    endDate: '2026-11-25',
+    timezone: DEFAULT_TIMEZONE,
+    status: 'Completed',
+    nextReminderAt: null,
+  });
+
+  const resReactivate = createMockRes();
+  await pauseMedicationReminder(
+    { user: { id: patAUser.id, role: 'patient' }, params: { id: completedRem.id }, body: { resume: true } },
+    resReactivate,
+    (e) => { throw e; }
+  );
+  assert.equal(resReactivate.statusCode, 200);
+  assert.equal(resReactivate.body.data.status, 'Active', 'Patient must be able to re-enable a Completed reminder');
+  assert.ok(resReactivate.body.data.nextReminderAt, 'Re-enabled reminder must have a valid nextReminderAt');
+
+  const resCustom = createMockRes();
+  await createMedicationReminder(
+    {
+      user: { id: patAUser.id, role: 'patient' },
+      body: {
+        medicationName: 'Ibuprofen',
+        dosage: '200mg',
+        reminderTime: '19:00',
+        startDate: '2026-12-10',
+        endDate: '2026-12-15',
+        timezone: DEFAULT_TIMEZONE,
+      },
+    },
+    resCustom,
+    (e) => { throw e; }
+  );
+  assert.equal(resCustom.statusCode, 201, 'Patient must be able to create a custom-time reminder');
+  const customRem = await MedicationReminder.findByPk(resCustom.body.data.id);
+  const targetDoseUtc = zonedDateTimeToUtc('2026-12-10', '19:00:00', DEFAULT_TIMEZONE);
+  customRem.nextReminderAt = targetDoseUtc;
+  await customRem.save();
+
+  const prePayloads = [];
+  const mockPreSms = async (payload) => {
+    prePayloads.push(payload);
+    return { sent: true, simulated: false, contact: '+94771234567' };
+  };
+
+  // 60 mins before
+  const run60 = await processDueMedicationReminders({ now: new Date(targetDoseUtc.getTime() - 60 * 60 * 1000), smsSender: mockPreSms });
+  assert.equal(run60.preRemindersSent, 1, 'Should send 60-min (1 hour) pre-dose SMS');
+  assert.equal(prePayloads[0].minutesBefore, 60);
+
+  // 15 mins before
+  const run15 = await processDueMedicationReminders({ now: new Date(targetDoseUtc.getTime() - 15 * 60 * 1000), smsSender: mockPreSms });
+  assert.equal(run15.preRemindersSent, 1, 'Should send 15-min pre-dose SMS');
+  assert.equal(prePayloads[1].minutesBefore, 15);
+
+  // 10 mins before
+  const run10 = await processDueMedicationReminders({ now: new Date(targetDoseUtc.getTime() - 10 * 60 * 1000), smsSender: mockPreSms });
+  assert.equal(run10.preRemindersSent, 1, 'Should send 10-min pre-dose SMS');
+  assert.equal(prePayloads[2].minutesBefore, 10);
+
+  // Duplicate check at 9 mins before (same 10-min bucket -> 0 sent)
+  const runDup10 = await processDueMedicationReminders({ now: new Date(targetDoseUtc.getTime() - 9 * 60 * 1000), smsSender: mockPreSms });
+  assert.equal(runDup10.preRemindersSent, 0, 'Must not send duplicate 10-min pre-dose SMS');
+
+  // Exact dose time
+  const runExact = await processDueMedicationReminders({ now: new Date(targetDoseUtc.getTime() + 10 * 1000), smsSender: mockPreSms });
+  assert.equal(runExact.sentSms, 1, 'Should send exact dose-time SMS');
+  assert.equal(prePayloads[3].minutesBefore, undefined);
+  console.log('✅ Test 14 passed: Re-enabling Completed reminders, patient custom alert time, and 60m/15m/10m pre-dose SMS verified');
+
+  console.log('\n🎉 ALL 14 AUTOMATED MEDICATION REMINDER & VALIDATION TESTS PASSED!');
   await sequelize.close();
   process.exit(0);
 } catch (err) {
